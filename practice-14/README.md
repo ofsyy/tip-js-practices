@@ -33,10 +33,11 @@ Smoke использует Node.js только на машине, с котор
 
 ## Проверки и демонстрация
 
-Локальный `quality` — **59 pass**, 0 fail, 0 skip, 0 todo. Покрытие: строки 95,54%, ветви 93,04%, функции 92,86%. Два теста на реальной БД и локальный smoke с PostgreSQL и штатный SIGTERM прошли. Контейнерная сборка, запуск обоих сервисов, smoke и проверка сохранения записи при рестарте API входят в GitHub Actions.
+Локальный `quality` — **59 pass**, 0 fail, 0 skip, 0 todo. Покрытие: строки 95,54%, ветви 93,04%, функции 92,86%. Два теста на реальной БД и локальный smoke с PostgreSQL и штатный SIGTERM прошли. В GitHub Actions прошли сборка образа, запуск двух healthy-контейнеров, smoke и повторное чтение записи после перезапуска API.
 
 - [Тег релиза v1.0.0](https://github.com/ofsyy/tip-js-practices/tree/v1.0.0)
-- [GitHub Actions](https://github.com/ofsyy/tip-js-practices/actions/workflows/practice-14.yml)
+- [Релизный коммит 519361b](https://github.com/ofsyy/tip-js-practices/commit/519361bf4d32cb25c453c3baa925874e146470da)
+- [Успешный запуск GitHub Actions](https://github.com/ofsyy/tip-js-practices/actions/runs/47835986683)
 - [Инструкция эксплуатации](docs/OPERATIONS.md)
 - [Маршрут демонстрации](docs/DEMO.md)
 - [История изменений](CHANGELOG.md)
