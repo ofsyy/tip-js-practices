@@ -1,0 +1,83 @@
+name: Practice 14 release
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: practice-14
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: tip_tasks_test
+          POSTGRES_USER: tip_app
+          POSTGRES_PASSWORD: tip_password
+        options: >-
+          --health-cmd "pg_isready -U tip_app -d tip_tasks_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    env:
+      DATABASE_URL: postgresql://tip_app:tip_password@127.0.0.1:5432/tip_tasks_test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: practice-14/package-lock.json
+      - run: npm ci
+      - run: npm run release:check
+      - name: Compose and smoke
+        env:
+          POSTGRES_PASSWORD: local_ci_password
+          RELEASE_VERSION: 1.0.0
+        run: |
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build -d --wait
+          for check in {1..15}; do
+            if curl -fsS http://127.0.0.1:5505/health/ready; then break; fi
+            sleep 2
+          done
+          npm run smoke
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          const response = await fetch('http://127.0.0.1:5505/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: 'Compose persistence', priority: 'medium', categoryId: 1 }),
+          });
+          assert.equal(response.status, 201);
+          JS
+          mkdir -p /tmp/tip-release-evidence
+          docker compose ps | tee /tmp/tip-release-evidence/compose-ps.txt
+          docker ps --filter label=com.docker.compose.project=practice-14 | tee /tmp/tip-release-evidence/docker-ps.txt
+          curl -fsSi http://127.0.0.1:5505/api/health | tee /tmp/tip-release-evidence/health.txt
+          docker compose logs --no-color api | tail -15 | tee /tmp/tip-release-evidence/api.log
+          docker compose restart api
+          for check in {1..15}; do
+            if curl -fsS http://127.0.0.1:5505/health/ready; then break; fi
+            sleep 2
+          done
+          npm run smoke
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          const response = await fetch('http://127.0.0.1:5505/api/tasks?q=Compose%20persistence');
+          assert.equal(response.status, 200);
+          assert.equal((await response.json()).data.length, 1);
+          JS
+      - name: Upload launch evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: tip-release-evidence
+          path: /tmp/tip-release-evidence

@@ -42,7 +42,6 @@ export default function App() {
   }
   return <main>
     <h1>Задачи: React и API</h1><p>API: {apiBaseUrl}</p>
-    <p>Изменения сохраняются до перезапуска учебного сервера.</p>
     <TaskFilters filters={filters} categories={categories} onChange={setFilters} />
     <button type="button" onClick={data.refresh}>Обновить список</button>
     <button type="button" disabled={disabled} onClick={reset}>Восстановить набор</button>
